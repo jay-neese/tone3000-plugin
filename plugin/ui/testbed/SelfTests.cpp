@@ -646,6 +646,7 @@ struct Tone3000SessionTests : juce::UnitTest {
   static void pump(int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil(ms); }
 
   void runTest() override {
+    beginTest("Fixture setup");
     using Phase = ToneSession::AuthFlow::Phase;
     using DeviceState = ToneSession::AuthFlow::Device::State;
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
@@ -1258,6 +1259,7 @@ struct FocusPolicyTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-stereo");  // stereo input: the Input Mode menu button shows
     if (scenario == nullptr) {
@@ -1487,6 +1489,7 @@ struct SettingsKeyboardTests : juce::UnitTest {
   SettingsKeyboardTests() : juce::UnitTest("Settings keyboard", "ui") {}
 
   void runTest() override {
+    beginTest("Fixture setup");
     using KP = juce::KeyPress;
     LiveScenario live(*this, "settings-system");  // standalone: the long System page
     if (!live.ok) return;
@@ -1842,6 +1845,7 @@ struct TouchScrollTests : juce::UnitTest {
   };
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("browser-search");
     if (scenario == nullptr) {
@@ -2120,6 +2124,7 @@ struct PresetReorderTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("chrome-preset-browse");  // two user presets, three factory
     if (scenario == nullptr) {
@@ -2216,6 +2221,7 @@ struct ChainCrossLaneDragTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-stereo");  // L: l1 l2 ins / R: r1 r2 ins
     if (scenario == nullptr) {
@@ -2318,6 +2324,7 @@ struct BlockSizeToggleTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-detail");
     if (scenario == nullptr) {
@@ -2394,6 +2401,7 @@ struct BlockNormalizeControlTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* detail = fixtures.find("main-detail");
     if (detail == nullptr) {
@@ -2522,6 +2530,7 @@ struct IrImageTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* detail = fixtures.find("main-detail");
     if (detail == nullptr) {
@@ -2647,6 +2656,7 @@ struct MidiMapCommitTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("settings-midi-empty");
     if (scenario == nullptr) {
@@ -2724,6 +2734,7 @@ struct TunerMuteTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-stereo");
     if (scenario == nullptr) {
@@ -2816,6 +2827,7 @@ struct TunerMidiToggleTests : juce::UnitTest {
   static void pump(int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil(ms); }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-mono");
     if (scenario == nullptr) {
@@ -2876,6 +2888,7 @@ struct KnobReadoutTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-stereo");
     if (scenario == nullptr) {
@@ -2964,6 +2977,7 @@ struct FaceplateEffectsTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* scenario = fixtures.find("main-mono");
     if (scenario == nullptr) {
@@ -3112,6 +3126,7 @@ struct FaceplateDualMonoTests : juce::UnitTest {
   }
 
   void runTest() override {
+    beginTest("Fixture setup");
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     {
       const auto* scenario = fixtures.find("chrome-input-mode");  // mono chain, stereo source
@@ -3237,25 +3252,25 @@ struct WindowFitTests : juce::UnitTest {
     constexpr int kMinH = design::kHeight + design::kHintHeight;  // 614: the design box with the hint bar
 
     beginTest("the design box at any scale fits exactly");
-    expectWithinAbsoluteError(fit(1024, kMinH, kMinH).scale, 1.0, 1e-9);
-    expectEquals(fit(1024, kMinH, kMinH).stretch, 0);
-    expectWithinAbsoluteError(fit(2048, 2 * kMinH, kMinH).scale, 2.0, 1e-9);
-    expectEquals(fit(2048, 2 * kMinH, kMinH).stretch, 0);
+    expectWithinAbsoluteError(fit(design::kWidth, kMinH, kMinH).scale, 1.0, 1e-9);
+    expectEquals(fit(design::kWidth, kMinH, kMinH).stretch, 0);
+    expectWithinAbsoluteError(fit(2 * design::kWidth, 2 * kMinH, kMinH).scale, 2.0, 1e-9);
+    expectEquals(fit(2 * design::kWidth, 2 * kMinH, kMinH).stretch, 0);
 
     beginTest("a taller box keeps the width's scale and stretches by the surplus");
-    const auto ipad = fit(1024, 768, kMinH);  // a 4:3 screen at 1x
+    const auto ipad = fit(design::kWidth, 768, kMinH);  // a 4:3 screen at 1x
     expectWithinAbsoluteError(ipad.scale, 1.0, 1e-9);
     expectEquals(ipad.stretch, 768 - kMinH);
-    const auto scaled = fit(1536, 1152, kMinH);  // the same shape at 1.5x
+    const auto scaled = fit(3 * design::kWidth / 2, 1152, kMinH);  // the same shape at 1.5x
     expectWithinAbsoluteError(scaled.scale, 1.5, 1e-9);
     expectEquals(scaled.stretch, 768 - kMinH);
-    expectEquals(fit(1024, 614 + 7, kMinH).stretch, 7);
+    expectEquals(fit(design::kWidth, 614 + 7, kMinH).stretch, 7);
 
     beginTest("the stretch is capped");
-    expectEquals(fit(1024, kMinH + design::kMaxStretch + 300, kMinH).stretch, design::kMaxStretch);
+    expectEquals(fit(design::kWidth, kMinH + design::kMaxStretch + 300, kMinH).stretch, design::kMaxStretch);
 
     beginTest("a box too short for its width scales by height and letterboxes, with no stretch");
-    const auto squat = fit(1024, 500, kMinH);
+    const auto squat = fit(design::kWidth, 500, kMinH);
     expectWithinAbsoluteError(squat.scale, 500.0 / kMinH, 1e-9);
     expectEquals(squat.stretch, 0);
     expect(fit(0, 0, kMinH).scale > 0.0, "an unsized box still fits at a positive scale");
@@ -3263,24 +3278,24 @@ struct WindowFitTests : juce::UnitTest {
     beginTest("the constrainer's height range follows the width");
     design::FitConstrainer c;
     c.setMinDesignHeight(kMinH);
-    expectEquals(c.minHeightFor(1024), kMinH);
-    expectEquals(c.minHeightFor(2048), 2 * kMinH);
-    expectEquals(c.maxHeightFor(1024), kMinH + design::kMaxStretch);
+    expectEquals(c.minHeightFor(design::kWidth), kMinH);
+    expectEquals(c.minHeightFor(2 * design::kWidth), 2 * kMinH);
+    expectEquals(c.maxHeightFor(design::kWidth), kMinH + design::kMaxStretch);
     const juce::Rectangle<int> limits(0, 0, 10000, 10000);
     auto check = [&](juce::Rectangle<int> b, bool top = false) {
       const auto previous = b;
       c.checkBounds(b, previous, limits, top, false, !top, true);
       return b;
     };
-    expectEquals(check({0, 0, 1024, 500}).getHeight(), kMinH);                     // under the minimum: raised
-    expectEquals(check({0, 0, 1536, 700}).getHeight(), c.minHeightFor(1536));      // wider: the minimum rises with it
-    expectEquals(check({0, 0, 1024, 700}).getHeight(), 700);                       // taller is allowed
-    expectEquals(check({0, 0, 1024, 5000}).getHeight(), c.maxHeightFor(1024));     // up to the cap
+    expectEquals(check({0, 0, design::kWidth, 500}).getHeight(), kMinH);                     // under the minimum: raised
+    expectEquals(check({0, 0, 3 * design::kWidth / 2, 700}).getHeight(), c.minHeightFor(3 * design::kWidth / 2));      // wider: the minimum rises with it
+    expectEquals(check({0, 0, design::kWidth, 700}).getHeight(), 700);                       // taller is allowed
+    expectEquals(check({0, 0, design::kWidth, 5000}).getHeight(), c.maxHeightFor(design::kWidth));     // up to the cap
     expectEquals(check({0, 0, 800, 400}).getWidth(), design::kWidth);              // the width floors at 1x
     expectEquals(check({0, 0, 800, 400}).getHeight(), kMinH);
     expectEquals(check({0, 0, 3000, 3000}).getWidth(), juce::roundToInt(design::kWidth * design::kMaxScale));
-    expectEquals(check({0, 100, 1024, 500}, /*top=*/true).getBottom(), 600);        // a top drag keeps the bottom
-    expectEquals(check({0, 100, 1024, 500}, /*top=*/true).getHeight(), kMinH);
+    expectEquals(check({0, 100, design::kWidth, 500}, /*top=*/true).getBottom(), 600);        // a top drag keeps the bottom
+    expectEquals(check({0, 100, design::kWidth, 500}, /*top=*/true).getHeight(), kMinH);
 
     const auto fixtures = Fixtures::load(fixturesDir().getChildFile("scenarios.json"));
     const auto* mono = fixtures.find("main-mono");
@@ -3482,10 +3497,31 @@ ReadoutTests readoutTests;
 
 }  // namespace
 
-int runSelfTests() {
-  juce::UnitTestRunner runner;
+int runSelfTests(const juce::String& filter, const juce::File& report) {
+  // A Windows GUI executable has no console. An explicit report also keeps
+  // test progress available if a native-window test stalls.
+  struct ReportingRunner : juce::UnitTestRunner {
+    std::unique_ptr<juce::FileOutputStream> reportStream;
+    void logMessage(const juce::String& message) override {
+      juce::UnitTestRunner::logMessage(message);
+      if (reportStream) {
+        reportStream->writeText(message + "\n", false, false, "\n");
+        reportStream->flush();
+      }
+    }
+  } runner;
+  if (report != juce::File()) {
+    runner.reportStream = report.createOutputStream();
+    if (!runner.reportStream || runner.reportStream->failedToOpen()) return 1;
+    runner.reportStream->setPosition(0);
+    runner.reportStream->truncate();
+  }
   runner.setAssertOnFailure(false);
-  runner.runTestsInCategory("ui");
+  auto selected = juce::UnitTest::getTestsInCategory("ui");
+  if (filter.isNotEmpty())
+    selected.removeIf([&](juce::UnitTest* test) { return !test->getName().matchesWildcard(filter, true); });
+  if (selected.isEmpty()) return 1;
+  runner.runTests(selected);
   int failures = 0;
   for (int i = 0; i < runner.getNumResults(); ++i) {
     const auto* r = runner.getResult(i);
@@ -3494,6 +3530,7 @@ int runSelfTests() {
               << " failed" << std::endl;
     for (const auto& m : r->messages) std::cout << "  " << m << std::endl;
   }
+  runner.logMessage("Total failures: " + juce::String(failures));
   return failures == 0 ? 0 : 1;
 }
 

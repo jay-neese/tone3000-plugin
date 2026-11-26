@@ -28,7 +28,7 @@ public:
                        .withConnectionTimeoutMs(request_.timeoutMs)
                        .withStatusCode(&response.status)
                        .withHttpRequestCmd(request_.method)
-                       .withNumRedirectsToFollow(5)
+                       .withNumRedirectsToFollow(request_.maxRedirects)
                        .withProgressCallback([this](int, int) { return !shouldExit(); });
     if (auto stream = url.createInputStream(options)) {
       response.body = stream->readEntireStreamAsString();

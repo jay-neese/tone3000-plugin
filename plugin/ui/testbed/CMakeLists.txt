@@ -44,6 +44,7 @@ target_sources(UiTestbed PRIVATE
     Scenarios.cpp
     SelfTests.h
     SelfTests.cpp
+    ToneChatTests.cpp
 )
 
 target_compile_definitions(UiTestbed PRIVATE
@@ -69,4 +70,8 @@ target_link_libraries(UiTestbed PRIVATE
 # connection gate's state machine, tuner math). Captures are not registered:
 # they are reviewed by eye or diffed against a previous run, not asserted.
 enable_testing()
+if (MSVC)
+    target_compile_options(UiTestbed PRIVATE /Zi)
+    target_link_options(UiTestbed PRIVATE /DEBUG)
+endif()
 add_test(NAME UiSelfTests COMMAND UiTestbed --selftest)

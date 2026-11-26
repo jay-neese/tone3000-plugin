@@ -20,6 +20,7 @@ struct HttpRequest {
   juce::String body;
   juce::String contentType;
   int timeoutMs = 15000;
+  int maxRedirects = 5;
 };
 
 struct HttpResponse {

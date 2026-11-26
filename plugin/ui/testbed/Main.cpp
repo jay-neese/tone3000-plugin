@@ -2,7 +2,7 @@
 //
 //   UiTestbed --capture <outDir> [--ref <refDir>] [filter...] PNGs (+ diff table)
 //   UiTestbed --compare <ref.png> <candidate.png> [diff.png]
-//   UiTestbed --selftest                                     unit tests (pure logic)
+//   UiTestbed --selftest [--filter name] [--report file]     unit tests
 //   UiTestbed --bench [--seconds N] [--json out] [phase...]  CPU / memory under load (Bench.h)
 //   UiTestbed [--scenario <id>] [--live]                     interactive window (--live: moving signal)
 //
@@ -154,6 +154,13 @@ public:
   bool moreThanOneInstanceAllowed() override { return true; }
 
   void initialise(const juce::String& commandLine) override {
+    // Record a failed automated run instead of opening a JIT debugger dialog.
+    if (commandLine.contains("--selftest"))
+      juce::SystemStats::setApplicationCrashHandler([](void*) {
+        juce::File::getCurrentWorkingDirectory().getChildFile("build/ui-crash.txt")
+            .replaceWithText(juce::SystemStats::getStackBacktrace());
+        std::_Exit(2);
+      });
     const auto args = juce::StringArray::fromTokens(commandLine, true);
     if (args.size() >= 2 && args[0] == "--capture") {
       setApplicationReturnValue(runCapture(args));
@@ -173,7 +180,12 @@ public:
       return;
     }
     if (args.size() >= 1 && args[0] == "--selftest") {
-      setApplicationReturnValue(runSelfTests());
+      const int filterIndex = args.indexOf("--filter");
+      const int reportIndex = args.indexOf("--report");
+      const auto filter = filterIndex >= 0 ? args[filterIndex + 1] : juce::String();
+      const auto report = reportIndex >= 0 && args[reportIndex + 1].isNotEmpty()
+          ? juce::File::getCurrentWorkingDirectory().getChildFile(args[reportIndex + 1]) : juce::File();
+      setApplicationReturnValue(runSelfTests(filter, report));
       quit();
       return;
     }

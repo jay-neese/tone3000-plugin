@@ -18,6 +18,7 @@ PluginRoot::PluginRoot(Services& services)
       hintBar_(services),
       main_(services),
       faceplate_(services),
+      chatPanel_(services.chat),
       toast_(services.toast),
       hintTracker_(services.hints, *this),
       pointerTracker_(services.pointer, *this) {
@@ -62,6 +63,7 @@ PluginRoot::PluginRoot(Services& services)
   addAndMakeVisible(header_);
   addAndMakeVisible(main_);
   addAndMakeVisible(faceplate_);
+  addAndMakeVisible(chatPanel_);
   addChildComponent(hintBar_);
   addChildComponent(banner_);
 
@@ -481,7 +483,8 @@ void PluginRoot::resized() {
   banner_.setBounds(0, 0, design::kWidth, AppBanner::kHeight);
   const int hintH = hintsVisible_ ? design::kHintHeight : 0;
   const int coreH = design::kHeight + stretch_;
-  auto column = juce::Rectangle<int>(0, slotH, design::kWidth, coreH + hintH);
+  chatPanel_.setBounds(design::kPluginWidth, slotH, design::kChatWidth, coreH + hintH);
+  auto column = juce::Rectangle<int>(0, slotH, design::kPluginWidth, coreH + hintH);
   if (hintsVisible_) hintBar_.setBounds(column.removeFromBottom(hintH));
   header_.setBounds(column.removeFromTop(PluginHeader::kHeight));
   if (browser_) browser_->setBounds(column);  // the rest, faceplate included

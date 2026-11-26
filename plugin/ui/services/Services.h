@@ -22,6 +22,7 @@
 #include "T3kConfig.h"
 #include "ToneLoadFlow.h"
 #include "ToneSession.h"
+#include "ToneChat.h"
 #include "UiClock.h"
 #include "UiPrefs.h"
 #include "UpdateCheck.h"
@@ -63,7 +64,8 @@ public:
         modelLoads(chain, t),
         connection(t),
         loadFlow(chain, connection, t),
-        updates(t, prefs, b.pluginVersion(), updateNotice) {}
+        updates(t, prefs, b.pluginVersion(), updateNotice),
+        chat(b, chain, t, chatHttp) {}
 
   Backend& backend;
   ToneSession& session;
@@ -89,6 +91,8 @@ public:
   UpdateCheck updates;
   Zoom zoom;
   Pointer pointer;
+  HttpClient chatHttp;
+  ToneChat chat;
 };
 
 }  // namespace t3k::ui

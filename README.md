@@ -1,12 +1,23 @@
-# TONE3000 Plugin
+# TONE3000 Plugin — Tone Assistant fork
+
+This unofficial [fork by jay-neese](https://github.com/jay-neese/tone3000-plugin)
+adds a right-hand **Tone Assistant** chat panel for searching, downloading
+and adjusting tones from a prompt using your own OpenAI API key.
+It is based on [TONE3000's plugin](https://github.com/tone-3000/tone3000-plugin)
+and is not an official TONE3000 or OpenAI release.
+
+See [assistant setup and limitations](plugin/docs/tone-assistant.md) and
+[fork build and validation notes](plugin/docs/tone-assistant-release.md).
+The assistant has been exercised on Windows Standalone and loaded in Ableton
+as a VST3. Other platforms have not been validated for these additions.
 
 A JUCE-based audio plugin (VST3, AU, CLAP, LV2, Standalone) that loads
 **Neural Amp Modeler (NAM)** captures and **impulse responses (IRs)** straight
 from [TONE3000](https://www.tone3000.com). No manual file downloads: browse
 the catalog, sign in, and add tones directly into your signal chain.
 
-[Download the plugin](https://www.tone3000.com/plugin/download) for a
-pre-built installer, or see the
+[Download the original plugin](https://www.tone3000.com/plugin/download) for
+the upstream installer **without this fork's assistant**, or see the
 [Plugin Guide](https://www.tone3000.com/guides/tone3000-plugin) for how to
 install, load tones, and use it.
 

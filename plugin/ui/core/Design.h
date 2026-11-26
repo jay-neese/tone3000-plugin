@@ -15,7 +15,9 @@ namespace t3k::ui::design {
 // gives 10), which is one pixel off for every odd centring gap.
 inline int snap(float v) { return static_cast<int>(std::lround(v)); }
 
-inline constexpr int kWidth = 1024;
+inline constexpr int kPluginWidth = 1024;
+inline constexpr int kChatWidth = 320;
+inline constexpr int kWidth = kPluginWidth + kChatWidth;
 // Core UI height (content only; Figma's 600 includes a 22px mock title bar).
 // The minimum: a window taller than the width calls for stretches the
 // content column between header and faceplate by the surplus (see

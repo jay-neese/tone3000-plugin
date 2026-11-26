@@ -52,6 +52,7 @@
 #include "SignInScreen.h"
 #include "ToastView.h"
 #include "TunerView.h"
+#include "ToneChatPanel.h"
 #include "browser/ToneBrowser.h"
 #include "core/DelayedCall.h"
 #include "modals/ConnectionModal.h"
@@ -170,6 +171,7 @@ private:
   std::unique_ptr<TunerView> tuner_;
   std::unique_ptr<SettingsScreen> settings_;
   Faceplate faceplate_;
+  ToneChatPanel chatPanel_;
   AppBanner banner_;
   juce::Component overlay_;
   ToastView toast_;
