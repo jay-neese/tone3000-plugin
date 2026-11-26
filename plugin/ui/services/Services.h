@@ -91,7 +91,12 @@ public:
   UpdateCheck updates;
   Zoom zoom;
   Pointer pointer;
-  HttpClient chatHttp;
+  // Keep assistant networking below playback priority, with one worker rather
+  // than another three-thread catalog pool. No worker until a request is sent.
+  HttpClient chatHttp{juce::ThreadPool::Options{}
+                          .withNumberOfThreads(1)
+                          .withThreadName("Tone Assistant HTTP")
+                          .withDesiredThreadPriority(juce::Thread::Priority::low)};
   ToneChat chat;
 };
 

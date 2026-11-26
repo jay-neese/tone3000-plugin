@@ -49,18 +49,23 @@ private:
   std::function<void(HttpResponse)> onDone_;
 };
 
-HttpClient::HttpClient() : pool_(kThreads) {}
+HttpClient::HttpClient() : pool_(std::make_unique<juce::ThreadPool>(kThreads)) {}
+
+HttpClient::HttpClient(juce::ThreadPool::Options options) : options_(std::move(options)) {}
 
 HttpClient::~HttpClient() {
   // Cancels in-flight reads through the progress callback; a socket stuck in
   // connect() is abandoned after the grace period rather than blocking the
   // editor's close.
   masterReference.clear();
-  pool_.removeAllJobs(true, kShutdownGraceMs);
+  if (pool_)
+    pool_->removeAllJobs(true, kShutdownGraceMs);
 }
 
 void HttpClient::send(HttpRequest request, std::function<void(HttpResponse)> onDone) {
-  pool_.addJob(new Job(juce::WeakReference<HttpClient>(this), std::move(request), std::move(onDone)), true);
+  if (!pool_)
+    pool_ = std::make_unique<juce::ThreadPool>(options_);
+  pool_->addJob(new Job(juce::WeakReference<HttpClient>(this), std::move(request), std::move(onDone)), true);
 }
 
 }  // namespace t3k::ui

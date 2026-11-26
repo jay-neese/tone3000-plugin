@@ -46,6 +46,9 @@ public:
 class HttpClient final : public HttpTransport {
 public:
   HttpClient();
+  // Assistant-only transport: allocate workers on its first request and use
+  // background priority. The default catalog transport keeps upstream behavior.
+  explicit HttpClient(juce::ThreadPool::Options options);
   ~HttpClient() override;
 
   void send(HttpRequest request, std::function<void(HttpResponse)> onDone) override;
@@ -53,7 +56,8 @@ public:
 private:
   class Job;
 
-  juce::ThreadPool pool_;
+  juce::ThreadPool::Options options_;
+  std::unique_ptr<juce::ThreadPool> pool_;
 
   JUCE_DECLARE_WEAK_REFERENCEABLE(HttpClient)
 };

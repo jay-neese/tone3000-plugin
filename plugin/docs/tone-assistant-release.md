@@ -25,14 +25,40 @@ Outputs:
 - `build/plugin/TONE3000_artefacts/Release/Standalone/TONE3000.exe`
 - `build/plugin/TONE3000_artefacts/Release/VST3/TONE3000.vst3`
 
+The local packaged build is kept in `output/TONE-3000-tone-assist/`.
+Launch `TONE3000.exe` there. This ignored folder is not included in Git.
+
 Copy the entire VST3 bundle when installing. This fork retains the original
 plug-in identity, so avoid scanning the original and custom VST3 together.
 Use a separate custom plug-in folder when evaluating it in a DAW.
 
 ## Validation recorded on November 25, 2026
 
+### Upstream audio parity
+
+The fork retains the audio engine, ASIO/device integration, processor backend,
+audio defaults, build configuration and pinned DSP dependencies from upstream
+commit `659d168b804494efc7b6b3fbed7348783f8ef28f`. Verify this invariant with
+`./script/check-audio-parity.ps1` (requires initialized submodules).
+The assistant uses the same backend operations as the original controls.
+Its separate HTTP transport uses one low-priority worker, created on the
+first request; the original catalog transport retains its upstream defaults.
+
+Source parity does not establish bit-identical output to an installed upstream
+binary built with a different toolchain, or guarantee freedom from audio
+dropouts. Comparisons require the same capture/preset, gains, audio device,
+sample rate and buffer size. The assistant does not override driver settings.
+
+### Completed checks
+
 - Release Standalone, VST3 and UiTestbed builds succeeded on Windows.
+- Upstream DSP suite: 269 tests passed after the audio-parity rebuild.
 - Full native UI self-test run: 192 test cases, zero failures.
+- After the assistant HTTP scheduling change, the full UI rerun reported one
+  failure in a mouse-drag scroll assertion; the assistant cases passed. An
+  isolated scroll-suite rerun passed that assertion but failed text selection
+  in another gesture test. This desktop gesture-test instability remains
+  unresolved; the latest UI run is not reported as fully passing.
 - Saved-key restoration, verification and Luna default selection checked
   in the standalone and hosted editor.
 - Custom VST3 scanned and opened on an audio track in Ableton Live 12 Lite.
