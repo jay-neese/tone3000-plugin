@@ -20,6 +20,7 @@ private:
   void verifyKey();
   void sync();
   void toggleConnection();
+  void showHistory();
   ToneChat& chat_;
   ChatAccount account_;
   juce::String savedKey_, saveNotice_;
@@ -31,9 +32,9 @@ private:
       accountStatus_;
   juce::TextEditor transcript_, prompt_, key_;
   juce::ComboBox model_;
-  juce::TextButton send_{"Send"}, connection_{"Connection"}, clear_{"New chat"};
+  juce::TextButton send_{"Send"}, connection_{"API settings"}, clear_{"New chat"}, history_{"History"};
   juce::TextButton verify_{"Verify / refresh"}, forget_{"Forget key"};
-  bool connectionShown_ = true;
+  bool connectionShown_ = false;
 };
 
 }  // namespace t3k::ui

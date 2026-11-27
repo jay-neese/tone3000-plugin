@@ -99,7 +99,7 @@ ToneChatPanel::ToneChatPanel(ToneChat& chat) : chat_(chat), account_(chat.transp
   account_.onChange = [this] { accountChanged(); };
   for (auto* editor : {&transcript_, &prompt_, &key_})
     editor->setTitle(editor->getName());
-  connectionShown_ = true;
+  connectionShown_ = false;
   send_.onClick = [this] {
     if (chat_.busy())
       chat_.cancel();
@@ -108,7 +108,8 @@ ToneChatPanel::ToneChatPanel(ToneChat& chat) : chat_(chat), account_(chat.transp
   };
   connection_.onClick = [this] { toggleConnection(); };
   clear_.onClick = [this] { chat_.clear(); };
-  for (auto* button : {&send_, &connection_, &clear_, &verify_, &forget_}) {
+  history_.onClick = [this] { showHistory(); };
+  for (auto* button : {&send_, &connection_, &clear_, &history_, &verify_, &forget_}) {
     button->setColour(juce::TextButton::buttonColourId, theme::kSurfaceRaised);
     button->setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     button->setMouseClickGrabsKeyboardFocus(false);
@@ -118,7 +119,7 @@ ToneChatPanel::ToneChatPanel(ToneChat& chat) : chat_(chat), account_(chat.transp
   for (juce::Component* component : std::initializer_list<juce::Component*>{
            &title_, &subtitle_, &keyLabel_, &modelLabel_, &modelCost_, &privacy_, &status_,
            &accountStatus_, &transcript_, &prompt_, &key_, &model_, &send_, &connection_, &clear_,
-           &verify_, &forget_})
+           &verify_, &forget_, &history_})
     addAndMakeVisible(component);
   chat_.onChange = [this] { sync(); };
   accountChanged();
@@ -173,6 +174,27 @@ void ToneChatPanel::toggleConnection() {
   connectionShown_ = !connectionShown_;
   resized();
 }
+void ToneChatPanel::showHistory() {
+  const auto chats = chat_.savedChats();
+  juce::PopupMenu menu;
+  if (chats.empty()) menu.addItem(1, "No saved conversations yet", false);
+  for (size_t i = 0; i < chats.size(); ++i) {
+    juce::PopupMenu actions;
+    actions.addItem(static_cast<int>(i * 2 + 2), "Open conversation");
+    actions.addItem(static_cast<int>(i * 2 + 3), "Delete conversation");
+    menu.addSubMenu(chats[i].file.getLastModificationTime().formatted("%Y-%m-%d %H:%M") +
+                       "  " + chats[i].title, actions);
+  }
+  menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&history_),
+      [safe = juce::Component::SafePointer<ToneChatPanel>(this), chats](int choice) {
+        if (safe == nullptr || choice < 2) return;
+        const auto index = static_cast<size_t>((choice - 2) / 2);
+        if (index >= chats.size()) return;
+        const bool ok = choice % 2 == 0 ? safe->chat_.openChat(chats[index].file)
+                                        : safe->chat_.deleteChat(chats[index].file);
+        if (!ok) safe->status_.setText("Could not open or delete that saved chat.", juce::dontSendNotification);
+      });
+}
 void ToneChatPanel::send() {
   if (chat_.busy())
     return;
@@ -207,6 +229,7 @@ void ToneChatPanel::sync() {
   status_.setTooltip(chat_.status());
   send_.setButtonText(chat_.busy() ? "Stop" : "Send");
   clear_.setEnabled(!chat_.busy());
+  history_.setEnabled(!chat_.busy());
   connection_.setEnabled(!chat_.busy());
   key_.setEnabled(!chat_.busy());
   model_.setEnabled(!chat_.busy() && account_.verified && !account_.loading);
@@ -228,8 +251,9 @@ void ToneChatPanel::resized() {
   subtitle_.setBounds(area.removeFromTop(20));
   area.removeFromTop(6);
   auto actions = area.removeFromTop(26);
-  connection_.setBounds(actions.removeFromLeft(108));
+  connection_.setBounds(actions.removeFromLeft(104));
   clear_.setBounds(actions.removeFromRight(80));
+  history_.setBounds(actions.reduced(4, 0));
   area.removeFromTop(10);
   for (juce::Component* component : std::initializer_list<juce::Component*>{
            &keyLabel_, &key_, &modelLabel_, &model_, &modelCost_, &privacy_, &verify_, &forget_,

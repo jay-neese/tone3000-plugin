@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "core/Fonts.h"
+#include "AppData.h"
 
 namespace t3k::ui {
 
@@ -94,6 +95,7 @@ NativeEditor::NativeEditor(TONE3000Processor& owner)
       session_(backend_, prefs_, http_, sessionConfig(owner.wrapperType)),
       services_(backend_, session_, *this, prefs_),
       root_(services_) {
+  services_.chat.setHistoryDirectory(t3k::appdata::root().getChildFile("tone-assistant-chats"));
   // Dark-theme every JUCE-drawn surface outside the root (standalone audio
   // settings dialog etc.). SharedResourcePointer keeps one instance across
   // plugin instances in the same process.

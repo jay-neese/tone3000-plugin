@@ -10,7 +10,8 @@ namespace t3k::ui {
 
 // Per-editor assistant. All tools execute on the message thread through the
 // existing backend; HTTP and model loading stay off the audio thread. No keys,
-// chat history or API responses are written to presets, preferences or logs.
+// API responses are written to presets, preferences or logs. Conversations
+// are saved separately when the editor supplies a history directory.
 class ToneChat : private juce::Timer {
 public:
   ToneChat(Backend&, ChainStore&, ToneSession&, HttpTransport&);
@@ -24,6 +25,11 @@ public:
   void send(const juce::String& prompt, const juce::String& apiKey, const juce::String& model);
   void cancel();
   void clear();
+  struct SavedChat { juce::File file; juce::String title; };
+  void setHistoryDirectory(const juce::File& directory) { historyDirectory_ = directory; }
+  std::vector<SavedChat> savedChats() const;
+  bool openChat(const juce::File&);
+  bool deleteChat(const juce::File&);
 
   static juce::var toolDefinitions();
   juce::var currentState() const;
@@ -39,6 +45,7 @@ private:
   void finish(const juce::String& message, bool failed = false);
   void progress(const juce::String&);
   void append(const juce::String& who, const juce::String& message);
+  bool saveHistory();
   bool active(int generation) const { return busy_ && generation_ == generation; }
 
   Backend& backend_;
@@ -55,6 +62,8 @@ private:
   std::string loadingBlock_;
   int loadingModel_ = 0;
   Reply loadingReply_;
+  juce::File historyDirectory_, historyFile_;
+  juce::String historyTitle_;
   JUCE_DECLARE_WEAK_REFERENCEABLE(ToneChat)
 };
 

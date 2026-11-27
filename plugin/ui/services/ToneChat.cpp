@@ -218,7 +218,7 @@ void ToneChat::send(const juce::String& prompt,
   if (busy_ || prompt.trim().isEmpty())
     return;
   if (key.trim().isEmpty()) {
-    progress("Enter your OpenAI API key in Connection.");
+    progress("Enter your OpenAI API key in API settings.");
     return;
   }
   if (key.containsAnyOf("\r\n")) {
@@ -230,7 +230,7 @@ void ToneChat::send(const juce::String& prompt,
     return;
   }
   if (prompt.length() > 6000 || model.trim().isEmpty() || model.length() > 100) {
-    progress("Use a prompt under 6,000 characters and choose a model in Connection.");
+    progress("Use a prompt under 6,000 characters and choose a model in API settings.");
     return;
   }
   apiKey_ = key.trim();
@@ -248,6 +248,8 @@ void ToneChat::send(const juce::String& prompt,
       {{"role", "user"},
        {"content", "Current plugin state (data): " + juce::JSON::toString(currentState(), true)}}));
   append("You", prompt.trim());
+  if (historyTitle_.isEmpty()) historyTitle_ = prompt.trim().substring(0, 80);
+  saveHistory();
   request();
 }
 void ToneChat::cancel() {
@@ -266,20 +268,84 @@ void ToneChat::clear() {
   transcript_.clear();
   tones_.clear();
   models_.clear();
+  historyFile_ = {};
+  historyTitle_.clear();
   progress("Describe the sound you want.");
+}
+
+std::vector<ToneChat::SavedChat> ToneChat::savedChats() const {
+  std::vector<SavedChat> result;
+  if (historyDirectory_ == juce::File()) return result;
+  auto files = historyDirectory_.findChildFiles(juce::File::findFiles, false, "*.json");
+  std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) {
+    return a.getLastModificationTime() > b.getLastModificationTime();
+  });
+  for (const auto& file : files) {
+    if (file.getSize() > 1024 * 1024) continue;
+    const auto data = juce::JSON::parse(file);
+    if (static_cast<int>(data["version"]) != 1 || !data["messages"].isArray()) continue;
+    result.push_back({file, data["title"].toString().substring(0, 80)});
+  }
+  return result;
+}
+
+bool ToneChat::saveHistory() {
+  if (historyDirectory_ == juce::File() || transcript_.isEmpty()) return true;
+  if (historyDirectory_.createDirectory().failed()) return false;
+  if (historyFile_ == juce::File())
+    historyFile_ = historyDirectory_.getChildFile(juce::Uuid().toString() + ".json");
+  auto data = object({{"version", 1}, {"title", historyTitle_},
+                      {"transcript", transcript_}, {"messages", conversation_}});
+  auto text = juce::JSON::toString(data);
+  if (apiKey_.isNotEmpty()) text = text.replace(apiKey_, "[redacted]");
+  return historyFile_.replaceWithText(text);
+}
+
+bool ToneChat::openChat(const juce::File& file) {
+  if (busy_ || historyDirectory_ == juce::File() || file.getParentDirectory() != historyDirectory_ ||
+      !file.hasFileExtension("json") || file.getSize() > 1024 * 1024) return false;
+  const auto data = juce::JSON::parse(file);
+  const auto* messages = data["messages"].getArray();
+  if (static_cast<int>(data["version"]) != 1 || messages == nullptr || messages->size() > 12 ||
+      !data["transcript"].isString() || data["transcript"].toString().length() > 60000) return false;
+  juce::Array<juce::var> restored;
+  for (const auto& message : *messages) {
+    const auto role = message["role"].toString();
+    if ((role != "user" && role != "assistant") || !message["content"].isString() ||
+        message["content"].toString().length() > 60000) return false;
+    restored.add(object({{"role", role}, {"content", message["content"]}}));
+  }
+  clear();
+  conversation_ = restored;
+  transcript_ = data["transcript"].toString();
+  historyTitle_ = data["title"].toString().substring(0, 80);
+  // Continuing a saved conversation creates a separate branch on first send.
+  // Two plugin instances can never overwrite each other's saved conversation.
+  progress("Chat reopened. Current tone unchanged; continuing saves a new copy.");
+  return true;
+}
+
+bool ToneChat::deleteChat(const juce::File& file) {
+  if (busy_ || historyDirectory_ == juce::File() || file.getParentDirectory() != historyDirectory_ ||
+      !file.hasFileExtension("json")) return false;
+  if (!file.deleteFile()) return false;
+  if (historyFile_ == file) clear();
+  return true;
 }
 void ToneChat::finish(const juce::String& message, bool failed) {
   stopTimer();
   loadingReply_ = {};
   loadingBlock_.clear();
   busy_ = false;
-  apiKey_.clear();
   input_.clear();
   calls_.clear();
   append(failed ? "Notice" : "Tone assistant", message);
   conversation_.add(object({{"role", "assistant"}, {"content", message}}));
+  const bool saved = saveHistory();
+  apiKey_.clear();
   chain_.refresh(true);
-  progress(failed ? "Stopped - see the conversation." : "Ready for your next adjustment.");
+  progress(!saved ? "Chat could not be saved. Check available disk space and permissions."
+                 : failed ? "Stopped - see the conversation." : "Ready for your next adjustment.");
 }
 void ToneChat::request() {
   if (++rounds_ > 24) {

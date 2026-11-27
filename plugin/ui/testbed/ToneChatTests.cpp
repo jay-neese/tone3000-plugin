@@ -139,6 +139,63 @@ class ToneChatTests : public juce::UnitTest {
 public:
   ToneChatTests() : UnitTest("ToneChat", "ui") {}
   void runTest() override {
+    beginTest("Saved chats survive editor recreation without keys or chain mutations");
+    {
+      const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                                 .getChildFile("tone-chat-test-" + juce::Uuid().toString());
+      {
+        Rig rig;
+        rig.chat.setHistoryDirectory(directory);
+        rig.start();
+        rig.http.answer(json(R"([{"type":"message","content":[{"type":"output_text","text":"Try this tone."}]}])"));
+        expectEquals(static_cast<int>(rig.chat.savedChats().size()), 1);
+        rig.chat.clear();
+        expect(rig.chat.transcript().isEmpty());
+        expectEquals(static_cast<int>(rig.chat.savedChats().size()), 1);
+      }
+      {
+        Rig rig;
+        rig.chat.setHistoryDirectory(directory);
+        const auto chats = rig.chat.savedChats();
+        expectEquals(static_cast<int>(chats.size()), 1);
+        if (!chats.empty()) {
+          expect(!chats[0].file.loadFileAsString().contains("test-key"));
+          expect(rig.chat.openChat(chats[0].file));
+          expect(rig.chat.transcript().contains("Try this tone."));
+          expectEquals(rig.backend.loads, 0);
+          expectEquals(rig.backend.paramWrites, 0);
+          rig.chat.send("Less gain", "test-key", "gpt-6-luna");
+          expect(rig.http.last.body.contains("Try this tone."));
+          expect(!rig.chat.openChat(chats[0].file));
+          rig.chat.cancel();
+          expectEquals(static_cast<int>(rig.chat.savedChats().size()), 2);
+          expect(rig.chat.deleteChat(chats[0].file));
+          expectEquals(static_cast<int>(rig.chat.savedChats().size()), 1);
+        }
+        const auto corrupt = directory.getChildFile("corrupt.json");
+        corrupt.replaceWithText("not json");
+        const auto before = rig.chat.transcript();
+        expect(!rig.chat.openChat(corrupt));
+        expectEquals(rig.chat.transcript(), before);
+        expect(!rig.chat.openChat(directory.getSiblingFile("outside.json")));
+      }
+      expect(directory.deleteRecursively());
+    }
+    beginTest("API settings start collapsed");
+    {
+      Rig rig;
+      ToneChatPanel panel(rig.chat);
+      panel.setBounds(0, 0, 320, 650);
+      bool foundSettings = false, foundHistory = false;
+      for (auto* child : panel.getChildren()) {
+        if (auto* button = dynamic_cast<juce::TextButton*>(child)) {
+          foundSettings |= button->getButtonText() == "API settings";
+          foundHistory |= button->getButtonText() == "History";
+        }
+        if (child->getName() == "OpenAI API key") expect(!child->isVisible());
+      }
+      expect(foundSettings && foundHistory);
+    }
     beginTest("Only reviewed economical aliases pass the model filter");
     {
       expect(ChatAccount::compatible("gpt-6-luna"));

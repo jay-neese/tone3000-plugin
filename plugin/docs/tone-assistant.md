@@ -8,7 +8,7 @@ API and the same TONE3000 catalog and loading functions as the tone browser.
 
 1. Open the custom Standalone or VST3 build and sign in to TONE3000 using the
    account menu. Use the preset bar's reset action for an empty chain.
-2. In **Connection**, enter your OpenAI API key and click **Verify / refresh**.
+2. Open **API settings**, enter your OpenAI API key and click **Verify / refresh**.
    The model dropdown remains empty until verification and discovery finish.
    Choose a compatible model available to your key. API usage is billed separately.
 3. Enter a prompt such as **Set up a signal chain like Slash's guitar in
@@ -29,7 +29,30 @@ Editing the key immediately clears discovered models and prevents sending
 until verification succeeds. Verification checks access to `/v1/models`;
 it does not guarantee inference permissions, credit availability or quota.
 A transient verification failure preserves the saved credential for retry.
-Closing the editor discards the conversation. **New chat** keeps the chain.
+API settings start collapsed; a saved key still verifies in the background.
+
+## Saved conversations
+
+Chats are saved automatically after a prompt and after the assistant finishes.
+**History** lists saved conversations by date and first prompt, with actions
+to open or delete each one. **New chat** starts a blank conversation without
+deleting previous chats or changing the signal chain. On startup the panel
+starts blank; use History to reopen a previous conversation.
+
+History is stored as local JSON in the app-data `TONE3000/tone-assistant-chats`
+folder (`%APPDATA%/TONE3000/tone-assistant-chats` on Windows). It contains
+conversation text and recent conversational context, not API credentials,
+raw tool responses or audio. These files are plaintext and can be deleted
+through History. They are separate from presets and DAW project state.
+The testbed uses no real history directory.
+
+Opening a saved chat does not reload its old tone: the next request uses
+the current signal chain. Continuing a reopened chat saves a new copy,
+preserving the original and avoiding overwrites between plugin instances.
+The same limited recent context is sent to OpenAI as before; saving history
+does not send the entire transcript on every request. Existing transcript
+length limits still apply. Conversations from before this feature cannot
+be recovered.
 
 ## Model choice and cost
 

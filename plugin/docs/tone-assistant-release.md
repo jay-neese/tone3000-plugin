@@ -82,6 +82,17 @@ without interacting with other windows during gesture tests:
 
 These tests use fixtures and do not access the saved OpenAI credential.
 
+## November 26, 2026: saved conversations
+
+Added local conversation history with open/delete actions, a fresh-chat
+action that preserves history, and collapsed **API settings** on startup.
+Standalone, VST3 and UiTestbed Release builds succeeded; all 16 ToneChat
+test cases passed, including history persistence across editor recreation,
+continuation, deletion, malformed-file rejection, credential exclusion and
+initial settings visibility. The upstream audio-parity check passed.
+The unrelated desktop gesture tests were not rerun for this assistant-only
+change; their previously documented limitation remains.
+
 ## Publishing
 
 Publish source through Git. `build/`, `libs/`, `output/`, local environment
