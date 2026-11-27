@@ -86,6 +86,7 @@ ToneChat::ToneChat(Backend& backend, ChainStore& chain, ToneSession& session, Ht
     : backend_(backend), chain_(chain), session_(session), http_(http) {}
 
 ToneChat::~ToneChat() {
+  if (usage_ && busy_) usage_->finish("editor_closed");
   stopTimer();
   masterReference.clear();
 }
@@ -235,6 +236,7 @@ void ToneChat::send(const juce::String& prompt,
   }
   apiKey_ = key.trim();
   model_ = model.trim();
+  usage_ = std::make_shared<ChatUsage>(usageDirectory_, model_, usagePrices_);
   busy_ = true;
   ++generation_;
   rounds_ = 0;
@@ -255,6 +257,7 @@ void ToneChat::send(const juce::String& prompt,
 void ToneChat::cancel() {
   if (!busy_)
     return;
+  if (usage_) usage_->finish("cancelled");
   ++generation_;
   finish(
       "Stopped. Changes already applied remain in the chain; use the plugin's Undo to revert them.",
@@ -333,6 +336,7 @@ bool ToneChat::deleteChat(const juce::File& file) {
   return true;
 }
 void ToneChat::finish(const juce::String& message, bool failed) {
+  if (usage_) usage_->finish(failed ? "failed" : "completed");
   stopTimer();
   loadingReply_ = {};
   loadingBlock_.clear();
@@ -379,8 +383,12 @@ void ToneChat::request() {
   deadline_ = juce::Time::currentTimeMillis() + 90000;
   startTimer(200);
   const auto generation = generation_;
+  const auto usage = usage_;
+  const int usageCall = usage->startCall();
   http_.send(std::move(req), [weak = juce::WeakReference<ToneChat>(this),
-                              generation](HttpResponse response) {
+                              generation, usage, usageCall](HttpResponse response) {
+    // Account for billed late replies even after cancellation or a new prompt.
+    usage->response(usageCall, response);
     if (weak == nullptr || !weak->active(generation))
       return;
     weak->stopTimer();

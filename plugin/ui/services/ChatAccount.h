@@ -9,6 +9,7 @@ struct ChatModelOption {
   juce::String id;
   std::optional<std::pair<double, double>> price;
   bool supported = false;
+  juce::var usagePrices;
   double cost() const { return price ? price->first * 10 + price->second : 1.0e30; }
   juce::String label() const {
     return id +
@@ -82,6 +83,32 @@ public:
     }
     return result;
   }
+  static juce::var usagePricing(const juce::String& markdown, const juce::String& model) {
+    bool standard = false;
+    for (auto line : juce::StringArray::fromLines(markdown)) {
+      line = line.trim();
+      if (line == "### Standard pricing data") { standard = true; continue; }
+      if (!standard) continue;
+      if (line == "Batch" || line.startsWith("###")) break;
+      if (!line.startsWith("|")) continue;
+      auto cells = juce::StringArray::fromTokens(line, "|", ""); cells.trim();
+      if (cells.size() < 6 || cells[1] != model) continue;
+      auto* data = new juce::DynamicObject;
+      data->setProperty("source", "https://developers.openai.com/api/docs/pricing.md");
+      data->setProperty("fetched_at", juce::Time::getCurrentTime().toISO8601(true));
+      data->setProperty("basis", "Standard short-context USD per million tokens");
+      const char* names[] = {"input", "output", "cached", "write_30m", "write_12h"};
+      for (int i = 0; i < 5 && i + 2 < cells.size() - 1; ++i) {
+        const auto cell = cells[i + 2];
+        const auto digits = cell.substring(1);
+        if (cell.startsWith("$") && digits.isNotEmpty() && digits != "." &&
+            digits.containsOnly("0123456789.") && digits.getDoubleValue() >= 0 && digits.getDoubleValue() < 10000)
+          data->setProperty(names[i], digits.getDoubleValue());
+      }
+      return juce::var(data);
+    }
+    return {};
+  }
   void verify(juce::String key) {
     reset();
     key = key.trim();
@@ -130,6 +157,7 @@ public:
         const auto rates = response.ok() ? prices(response.body)
                                          : std::map<juce::String, std::pair<double, double>>{};
         for (auto& model : weak->models) {
+          model.usagePrices = response.ok() ? usagePricing(response.body, model.id) : juce::var();
           auto match = rates.find(model.id);
           if (match != rates.end())
             model.price = match->second;

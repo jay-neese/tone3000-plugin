@@ -5,6 +5,7 @@
 #include "ChainStore.h"
 #include "HttpClient.h"
 #include "ToneSession.h"
+#include "ChatUsage.h"
 
 namespace t3k::ui {
 
@@ -30,6 +31,8 @@ public:
   std::vector<SavedChat> savedChats() const;
   bool openChat(const juce::File&);
   bool deleteChat(const juce::File&);
+  void setUsageDirectory(const juce::File& directory) { usageDirectory_ = directory; }
+  void setUsagePrices(juce::var prices) { usagePrices_ = std::move(prices); }
 
   static juce::var toolDefinitions();
   juce::var currentState() const;
@@ -64,6 +67,9 @@ private:
   Reply loadingReply_;
   juce::File historyDirectory_, historyFile_;
   juce::String historyTitle_;
+  juce::File usageDirectory_;
+  juce::var usagePrices_;
+  std::shared_ptr<ChatUsage> usage_;
   JUCE_DECLARE_WEAK_REFERENCEABLE(ToneChat)
 };
 

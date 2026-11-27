@@ -103,6 +103,36 @@ fixed HTTPS endpoint, with redirects disabled.
 
 ## Behavior and limits
 
+### Local usage logs
+
+Usage is logged without adding anything to the interface. Each new prompt
+creates a JSON file under the app-data `TONE3000/tone-assistant-usage` folder
+(`%APPDATA%/TONE3000/tone-assistant-usage` on Windows). Files contain timestamps,
+the selected model, per-call HTTP status and latency, requested tool names,
+reported input/output/reasoning tokens, cache reads and cache-write breakdowns,
+and per-prompt totals. They exclude prompts, conversation text, credentials,
+tool arguments, raw responses and audio. Files are independent of chat history;
+delete this folder's files to clear usage logs. No automatic retention limit
+is applied. No extra API requests are made for logging.
+
+Cost estimates use the Standard short-context rates fetched during existing
+key verification, including cached input and cache-write prices where known.
+Each log includes that pricing snapshot and its retrieval timestamp. Estimates
+are not invoices and exclude account-specific discounts. Missing pricing,
+unknown tiers/models, long-context requests and unavailable usage produce null
+estimates rather than invented charges. Known subtotals and completeness flags
+are recorded separately. Reasoning tokens are already part of output usage and
+are not charged a second time in the estimate.
+
+Cancellation/timeouts do not guarantee that the server stopped billing. Late
+responses update their original prompt's log if they arrive while the transport
+is alive, without executing their tools. Closing the editor may prevent those
+responses from arriving; pending/missing usage remains incomplete. An abrupt
+process exit may leave a record marked running. Logging starts with this build
+and cannot reconstruct earlier usage. Tests use temporary log directories.
+
+### Tone actions
+
 - The assistant searches compatible NAM A2 captures and IRs. Tone and model
   IDs must originate in catalog results; model URLs come from TONE3000,
   never from generated tool arguments.

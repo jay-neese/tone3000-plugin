@@ -96,6 +96,7 @@ NativeEditor::NativeEditor(TONE3000Processor& owner)
       services_(backend_, session_, *this, prefs_),
       root_(services_) {
   services_.chat.setHistoryDirectory(t3k::appdata::root().getChildFile("tone-assistant-chats"));
+  services_.chat.setUsageDirectory(t3k::appdata::root().getChildFile("tone-assistant-usage"));
   // Dark-theme every JUCE-drawn surface outside the root (standalone audio
   // settings dialog etc.). SharedResourcePointer keeps one instance across
   // plugin instances in the same process.

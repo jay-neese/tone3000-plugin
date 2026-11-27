@@ -202,6 +202,7 @@ void ToneChatPanel::send() {
   if (!account_.verified || account_.loading || index < 0 ||
       index >= static_cast<int>(account_.models.size()))
     return;
+  chat_.setUsagePrices(account_.models[static_cast<size_t>(index)].usagePrices);
   chat_.send(prompt_.getText(), key_.getText(), account_.models[static_cast<size_t>(index)].id);
   if (chat_.busy()) {
     prompt_.clear();

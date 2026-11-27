@@ -139,6 +139,75 @@ class ToneChatTests : public juce::UnitTest {
 public:
   ToneChatTests() : UnitTest("ToneChat", "ui") {}
   void runTest() override {
+    beginTest("Usage logs count cache tokens once and exclude conversation content");
+    {
+      const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                                 .getChildFile("tone-usage-test-" + juce::Uuid().toString());
+      const auto rates = ChatAccount::usagePricing(
+          "### Standard pricing data\n| Model | Input | Output | Cached input |\n"
+          "| gpt-5.4-mini | $0.75 | $4.50 | $0.075 |\nBatch\n"
+          "| gpt-5.4-mini | $99 | $99 | $99 |", "gpt-5.4-mini");
+      expectWithinAbsoluteError(static_cast<double>(rates["cached"]), 0.075, 0.00001);
+      ChatUsage usage(directory, "gpt-5.4-mini", rates);
+      const auto first = usage.startCall();
+      usage.response(first, {200, R"({"model":"gpt-5.4-mini","status":"completed","usage":{
+        "input_tokens":1000,"output_tokens":100,"input_tokens_details":{"cached_tokens":800},
+        "output_tokens_details":{"reasoning_tokens":20}},"output":[{"type":"function_call",
+        "name":"search_tones","arguments":"PRIVATE-PROMPT-AND-KEY"}]})", 20});
+      const auto second = usage.startCall();
+      usage.finish("cancelled");
+      const auto file = directory.findChildFiles(juce::File::findFiles, false, "*.json")[0];
+      expect(!static_cast<bool>(juce::JSON::parse(file)["usage_complete"]));
+      usage.response(second, {200, R"({"model":"gpt-5.4-mini","status":"completed","usage":{
+        "input_tokens":1000,"output_tokens":100,"input_tokens_details":{"cached_tokens":800}}})", 30});
+      const auto data = juce::JSON::parse(file);
+      expectEquals(static_cast<int>(data["api_calls"]), 2);
+      expectEquals(static_cast<int>(data["known_input_tokens"]), 2000);
+      expectEquals(static_cast<int>(data["known_output_tokens"]), 200);
+      expectEquals(static_cast<int>(data["known_cached_input_tokens"]), 1600);
+      expectWithinAbsoluteError(static_cast<double>(data["estimated_usd"]), 0.00132, 0.00000001);
+      expect(static_cast<bool>(data["usage_complete"]));
+      expectEquals(data["outcome"].toString(), juce::String("cancelled"));
+      expect(!file.loadFileAsString().contains("PRIVATE-PROMPT-AND-KEY"));
+      expect(directory.deleteRecursively());
+    }
+    beginTest("Usage logs handle paid cache writes and missing usage without inventing cost");
+    {
+      const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                                 .getChildFile("tone-usage-test-" + juce::Uuid().toString());
+      ChatUsage usage(directory, "gpt-6-luna", json(R"({"input":0.1,"output":0.5,"cached":0.01,"write_30m":0.125,"write_12h":0.25})"));
+      usage.response(usage.startCall(), {200, R"({"model":"gpt-6-luna","usage":{
+        "input_tokens":12000,"output_tokens":100,"input_tokens_details":{"cached_tokens":4000,
+        "cache_write_tokens":7000,"cache_write_tokens_details":{"ttl_30m_tokens":3000,"ttl_12h_tokens":4000}}}})", 1});
+      usage.finish("completed");
+      const auto file = directory.findChildFiles(juce::File::findFiles, false, "*.json")[0];
+      expectWithinAbsoluteError(static_cast<double>(juce::JSON::parse(file)["estimated_usd"]), 0.001565, 0.00000001);
+      usage.response(usage.startCall(), {429, "{\"error\":\"SECRET\"}", 1});
+      const auto data = juce::JSON::parse(file);
+      expect(!static_cast<bool>(data["usage_complete"]));
+      expect(data["estimated_usd"].isVoid());
+      expect(!file.loadFileAsString().contains("SECRET"));
+      expect(directory.deleteRecursively());
+    }
+    beginTest("A cancelled turn records late usage without running tools");
+    {
+      const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)
+                                 .getChildFile("tone-usage-test-" + juce::Uuid().toString());
+      Rig rig;
+      rig.chat.setUsageDirectory(directory);
+      rig.start();
+      rig.chat.cancel();
+      auto late = std::move(rig.http.pending);
+      late({200, R"({"usage":{"input_tokens":123,"output_tokens":12},"output":[]})", 2});
+      const auto files = directory.findChildFiles(juce::File::findFiles, false, "*.json");
+      expectEquals(files.size(), 1);
+      const auto data = juce::JSON::parse(files[0]);
+      expectEquals(static_cast<int>(data["known_input_tokens"]), 123);
+      expectEquals(rig.backend.loads, 0);
+      expectEquals(data["outcome"].toString(), juce::String("cancelled"));
+      expect(!files[0].loadFileAsString().contains("test-key"));
+      expect(directory.deleteRecursively());
+    }
     beginTest("Saved chats survive editor recreation without keys or chain mutations");
     {
       const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)

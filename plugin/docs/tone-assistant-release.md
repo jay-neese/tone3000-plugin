@@ -95,6 +95,12 @@ change; their previously documented limitation remains.
 
 ## Publishing
 
+The November 26 usage-logging update also passed all 19 ToneChat tests,
+including cached-input and cache-write cost accounting, missing usage,
+late cancellation replies and exclusion of keys/conversation content.
+Standalone and VST3 Release packages were rebuilt and hash-verified; the
+upstream audio-parity check passed. Usage logs are local only, with no new UI.
+
 Publish source through Git. `build/`, `libs/`, `output/`, local environment
 files, credentials and test reports are excluded. Keep the upstream license
 and third-party notices. Packaged executables belong in release assets,
